@@ -1,23 +1,24 @@
 import SwiftUI
+import Combine
 
 /// 灵动岛主内容视图
 struct ContentView: View {
     @StateObject private var viewModel = IslandPanelViewModel()
-    
+
     var body: some View {
         ZStack {
             // 透明背景，允许鼠标事件穿透
             Color.clear
                 .frame(width: 600, height: 350)
                 .allowsHitTesting(false)
-            
+
             // 从中心出发的展开动画，只向左右和向下延伸
             VStack(spacing: 0) {
                 if viewModel.isExpanded {
                     // 顶部标签栏
                     topBar
                 }
-                
+
                 // 主内容区域
                 mainContent
             }
@@ -36,7 +37,7 @@ struct ContentView: View {
             }
         }
     }
-    
+
     /// 顶部标签栏
     private var topBar: some View {
         HStack {
@@ -48,7 +49,7 @@ struct ContentView: View {
                     .foregroundColor(.white)
             }
             .padding(.leading, 16)
-            
+
             Button(action: {}) {
                 HStack(spacing: 4) {
                     Image(systemName: "briefcase")
@@ -59,9 +60,9 @@ struct ContentView: View {
                 }
             }
             .buttonStyle(.borderless)
-            
+
             Spacer()
-            
+
             Button(action: {}) {
                 Image(systemName: "gear")
                     .foregroundColor(.white.opacity(0.8))
@@ -73,18 +74,18 @@ struct ContentView: View {
         .padding(.vertical, 8)
         .background(Color.black.opacity(0.8))
     }
-    
+
     /// 主内容区域
     private var mainContent: some View {
         HStack(spacing: 0) {
             // 左侧：实时状态卡片区（媒体播放器）
             MediaPlayerView(isExpanded: viewModel.isExpanded)
-            
+
             if viewModel.isExpanded {
                 // 分割线
                 Divider()
                     .background(Color.white.opacity(0.2))
-                
+
                 // 右侧：菜单栏映射区
                 MenuBarIconsView(isExpanded: viewModel.isExpanded)
             } else {

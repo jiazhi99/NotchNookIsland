@@ -1,36 +1,37 @@
 import SwiftUI
+import Combine
 
 /// 菜单栏图标视图
 struct MenuBarIconsView: View {
     @StateObject private var viewModel = MenuBarIconsViewModel()
     let isExpanded: Bool
-    
+
     var body: some View {
         VStack(spacing: 16) {
             // 系统状态图标
             systemStatusIcons
-            
+
             // 快捷操作
             quickActions
         }
         .padding(16)
     }
-    
+
     /// 系统状态图标
     private var systemStatusIcons: some View {
         HStack(spacing: 16) {
             ForEach(viewModel.menuItems.prefix(3)) { item in
                 StatusIconButton(item: item)
             }
-            
+
             // 音量控制（带 Popover）
             volumeControl
-            
+
             // 亮度控制（带 Popover）
             brightnessControl
         }
     }
-    
+
     /// 音量控制按钮
     private var volumeControl: some View {
         Button(action: { viewModel.showingVolumePopover.toggle() }) {
@@ -44,7 +45,7 @@ struct MenuBarIconsView: View {
             VolumePopoverView(viewModel: viewModel)
         }
     }
-    
+
     /// 亮度控制按钮
     private var brightnessControl: some View {
         Button(action: { viewModel.showingBrightnessPopover.toggle() }) {
@@ -58,7 +59,7 @@ struct MenuBarIconsView: View {
             BrightnessPopoverView(viewModel: viewModel)
         }
     }
-    
+
     /// 快捷操作按钮
     private var quickActions: some View {
         HStack(spacing: 12) {
@@ -71,7 +72,7 @@ struct MenuBarIconsView: View {
 /// 状态图标按钮组件
 struct StatusIconButton: View {
     let item: MenuBarItem
-    
+
     var body: some View {
         Button(action: {}) {
             Image(systemName: item.iconName)
@@ -87,7 +88,7 @@ struct StatusIconButton: View {
 struct QuickActionButton: View {
     let title: String
     let icon: String
-    
+
     var body: some View {
         Button(action: {}) {
             HStack(spacing: 4) {
@@ -108,13 +109,13 @@ struct QuickActionButton: View {
 /// 音量 Popover 视图
 struct VolumePopoverView: View {
     @ObservedObject var viewModel: MenuBarIconsViewModel
-    
+
     var body: some View {
         VStack {
             Text("Volume")
                 .font(.headline)
                 .foregroundColor(.white)
-            
+
             Slider(value: $viewModel.volume, in: 0...1) { _ in
                 viewModel.adjustVolume(viewModel.volume)
             }
@@ -129,13 +130,13 @@ struct VolumePopoverView: View {
 /// 亮度 Popover 视图
 struct BrightnessPopoverView: View {
     @ObservedObject var viewModel: MenuBarIconsViewModel
-    
+
     var body: some View {
         VStack {
             Text("Brightness")
                 .font(.headline)
                 .foregroundColor(.white)
-            
+
             Slider(value: $viewModel.brightness, in: 0...1) { _ in
                 viewModel.adjustBrightness(viewModel.brightness)
             }
