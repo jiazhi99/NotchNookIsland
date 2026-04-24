@@ -1,17 +1,14 @@
 import SwiftUI
 import AppKit
 
-// 自定义 NSHostingView 子类，实现鼠标事件穿透
+/// 可点击穿透的 NSHostingView 子类
 class ClickThroughHostingView<V>: NSHostingView<V> where V: View {
     weak var panel: NSPanel?
     
     override func hitTest(_ point: NSPoint) -> NSView? {
-        // 检查该点是否在非透明区域
         let view = super.hitTest(point)
         if view == self {
             // 如果点击的是 hosting view 本身，检查该点是否在实际内容上
-            // 这里简化处理，只让灵动岛区域（黑色背景）捕获鼠标事件
-            // 实际应用中可能需要更复杂的透明度检测
             panel?.ignoresMouseEvents = true
             return nil
         }
@@ -30,26 +27,25 @@ class ClickThroughHostingView<V>: NSHostingView<V> where V: View {
     }
 }
 
+/// 浮动面板根视图
 struct FloatingPanelRootView: View {
-    @State private var isExpanded = false
-    
     var body: some View {
-        ContentView(isExpanded: $isExpanded)
+        ContentView()
     }
 }
 
+/// 浮动面板控制器
 class FloatingPanelController: NSObject {
     private var window: NSPanel?
     private var isPanelVisible = true
-    private var initialOrigin: NSPoint?
-    private var mouseDownPoint: NSPoint?
     
     override init() {
         super.init()
         setupWindow()
     }
     
-    // 系统版本检测
+    // MARK: - 系统版本检测
+    
     private func getmacOSVersion() -> (major: Int, minor: Int) {
         let osVersion = ProcessInfo.processInfo.operatingSystemVersion
         return (osVersion.majorVersion, osVersion.minorVersion)
@@ -65,23 +61,23 @@ class FloatingPanelController: NSObject {
         return major >= 26
     }
     
+    // MARK: - 窗口设置
+    
     private func setupWindow() {
         let contentView = FloatingPanelRootView()
         let hostingView = ClickThroughHostingView(rootView: contentView)
         hostingView.wantsLayer = true
         
-        // 灵动岛尺寸：比刘海长30px, 高38px
-        let initialWidth: CGFloat = 290 // 展开时的宽度
-        let compactHeight: CGFloat = 50 // 展开时的高度
         guard let mainScreen = NSScreen.main else { return }
         let screenFrame = mainScreen.visibleFrame
+        
+        // 灵动岛尺寸：比刘海长 30px, 高 38px
         // 位于刘海下层，和状态栏重叠，围绕刘海居中，与屏幕顶部对齐
         let initialFrame = NSRect(
-            x: (screenFrame.size.width)/2 - (initialWidth/2) - 156,
-            // 与状态栏顶部边框对齐
-            y: screenFrame.size.height + compactHeight + 96,
-            width: initialWidth,
-            height: compactHeight
+            x: (screenFrame.size.width) / 2 - (IslandConfiguration.compactWidth / 2) - IslandConfiguration.notchOffset,
+            y: screenFrame.size.height + IslandConfiguration.compactHeight + 96,
+            width: IslandConfiguration.compactWidth,
+            height: IslandConfiguration.compactHeight
         )
         
         window = NSPanel(
@@ -97,9 +93,17 @@ class FloatingPanelController: NSObject {
         window?.contentView = hostingView
         window?.isOpaque = false
         window?.backgroundColor = .clear
-        window?.ignoresMouseEvents = true // 默认忽略鼠标事件
+        window?.ignoresMouseEvents = false
         
         // 根据系统版本设置窗口属性
+        configureWindowProperties()
+        
+        window?.hasShadow = true
+        window?.isMovableByWindowBackground = false // 禁用窗口移动，保持固定位置
+    }
+    
+    /// 配置窗口属性
+    private func configureWindowProperties() {
         if ismacOS26OrLater() {
             // macOS 26.x 及以上
             window?.level = .statusBar
@@ -113,23 +117,25 @@ class FloatingPanelController: NSObject {
             window?.level = .floating
             window?.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         }
-        
-        window?.ignoresMouseEvents = false
-        window?.hasShadow = true
-        window?.isMovableByWindowBackground = false // 禁用窗口移动，保持固定位置
     }
+    
+    // MARK: - 公共方法
     
     func showPanel() {
         window?.makeKeyAndOrderFront(nil)
         isPanelVisible = true
     }
     
+    func hidePanel() {
+        window?.orderOut(nil)
+        isPanelVisible = false
+    }
+    
     func togglePanel() {
         if isPanelVisible {
-            window?.orderOut(nil)
+            hidePanel()
         } else {
-            window?.makeKeyAndOrderFront(nil)
+            showPanel()
         }
-        isPanelVisible.toggle()
     }
 }
